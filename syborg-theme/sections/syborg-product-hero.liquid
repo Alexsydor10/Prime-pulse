@@ -1,0 +1,100 @@
+{%- comment -%}
+  Syborg product hero. Drop into Horizon: sections/syborg-product-hero.liquid,
+  upload assets/syborg-product.css + .js, then add the section to templates/product.json.
+  Variants map to plans: the first variant is the one-time purchase, the second is Monthly.
+{%- endcomment -%}
+{{ 'syborg-product.css' | asset_url | stylesheet_tag }}
+{%- liquid
+  assign product = section.settings.product | default: product
+  assign one = product.variants.first
+  assign current = product.selected_or_first_available_variant
+-%}
+<section class="sp" data-sp>
+  <div class="sp__wrap">
+    <div class="sp__gallery">
+      {%- for m in product.media limit: 5 -%}
+        <figure class="sp__tile">{{ m | image_url: width: 1100 | image_tag: loading: 'lazy', widths: '500, 800, 1100', sizes: '(min-width:900px) 45vw, 100vw', alt: m.alt | default: product.title }}</figure>
+      {%- endfor -%}
+    </div>
+
+    <div class="sp__card">
+      {%- if section.settings.rating != blank -%}
+        <div class="sp__rating"><b>★★★★★</b> {{ section.settings.rating }}</div>
+      {%- endif -%}
+      <p class="sp__vendor">{{ product.vendor }}</p>
+      <h1 class="sp__title">{{ product.title | split: '|' | first | strip }}</h1>
+      <p class="sp__lede">{{ section.settings.lede }}</p>
+      <div class="sp__pills">
+        {%- for t in section.settings.pills | split: ',' -%}<span class="sp__pill"><i></i>{{ t | strip }}</span>{%- endfor -%}
+      </div>
+
+      {%- form 'product', product -%}
+        <fieldset class="sp__plans">
+          <legend class="visually-hidden">Choose a plan</legend>
+          {%- for v in product.variants -%}
+            {%- assign is_sub = false -%}{%- if forloop.index > 1 -%}{%- assign is_sub = true -%}{%- endif -%}
+            <label class="sp__plan">
+              <input type="radio" name="id" value="{{ v.id }}" data-price="{{ v.price }}" {% if v == current %}checked{% endif %} {% unless v.available %}disabled{% endunless %}>
+              <span class="sp__plan-box">
+                <span class="sp__radio"></span>
+                <span class="sp__plan-name">{{ v.title }}{% if is_sub and one.price > v.price %} <span class="sp__save">Save {{ one.price | minus: v.price | times: 100 | divided_by: one.price }}%</span>{% endif %}</span>
+                <span class="sp__plan-price">{% if is_sub and one.price > v.price %}<s>{{ one.price | money }}</s>{% endif %}{{ v.price | money }}</span>
+                <span class="sp__plan-sub">{% if is_sub %}Delivered every month{% else %}Delivered once{% endif %}</span>
+                {%- if is_sub -%}
+                  <ul class="sp__perks"><li>Lowest price on every jar</li><li>Never run out between training blocks</li><li>Modify or cancel any time</li></ul>
+                {%- endif -%}
+              </span>
+            </label>
+          {%- endfor -%}
+        </fieldset>
+
+        <div class="sp__buy">
+          <div class="sp__qty">
+            <button type="button" data-step="-1" aria-label="Decrease quantity">−</button>
+            <input type="number" name="quantity" value="1" min="1" max="99" data-qty aria-label="Quantity">
+            <button type="button" data-step="1" aria-label="Increase quantity">+</button>
+          </div>
+          <button class="sp__atc" type="submit" {% unless current.available %}disabled{% endunless %}>
+            {%- if current.available %}Add to Cart<span>·</span><b data-total>{{ current.price | money }}</b>{% else %}Sold out{% endif -%}
+          </button>
+        </div>
+        <div class="sp__msg" data-msg aria-live="polite"></div>
+        <div class="sp__ship"><span>Shipping options and charges are shown at checkout</span></div>
+      {%- endform -%}
+
+      <div class="sp__acc">
+        <details open><summary>Tell Me More</summary><div class="sp__body">{{ product.description }}</div></details>
+        {%- for b in section.blocks -%}
+          <details {{ b.shopify_attributes }}><summary>{{ b.settings.title }}</summary><div class="sp__body">{{ b.settings.content }}</div></details>
+        {%- endfor -%}
+      </div>
+      <p class="sp__note">{{ section.settings.note }}</p>
+    </div>
+  </div>
+</section>
+<script src="{{ 'syborg-product.js' | asset_url }}" defer></script>
+
+{% schema %}
+{
+  "name": "Syborg product hero",
+  "tag": "section",
+  "settings": [
+    {"type":"product","id":"product","label":"Product (defaults to the template product)"},
+    {"type":"text","id":"rating","label":"Rating line, e.g. \"4.9 · 120 reviews\" (leave empty to hide)"},
+    {"type":"textarea","id":"lede","label":"Intro","default":"50 individually wrapped, single-use ammonia inhalant ampules in one jar. Take one out at a time and keep the rest sealed."},
+    {"type":"text","id":"pills","label":"Badges (comma separated)","default":"50 ampules, Individually wrapped, Single use"},
+    {"type":"textarea","id":"note","label":"Fine print","default":"Read the full directions, warnings and storage information on the package before use."}
+  ],
+  "blocks": [
+    {"type":"accordion","name":"Accordion","settings":[
+      {"type":"text","id":"title","label":"Title","default":"Product details"},
+      {"type":"richtext","id":"content","label":"Content","default":"<p><strong>Contents:</strong> 50 ammonia inhalant ampules in one jar.</p><p><strong>Format:</strong> Individually wrapped and single use.</p>"}
+    ]}
+  ],
+  "presets": [{"name":"Syborg product hero","blocks":[
+    {"type":"accordion"},
+    {"type":"accordion","settings":{"title":"Directions & warnings","content":"<p>Read the directions, warnings, and storage information on the product packaging before use. Use listed on the Drug Facts label: “To prevent or treat fainting.”</p>"}},
+    {"type":"accordion","settings":{"title":"FAQ","content":"<p><strong>How is this different from the Syborg bottle?</strong><br>The ampules come in 50 individually wrapped, single-use units. The Syborg bottle is a multi-use format.</p><p><strong>Where can I see shipping options?</strong><br>Available delivery methods and any shipping charges are shown at checkout.</p>"}}
+  ]}]
+}
+{% endschema %}
